@@ -304,15 +304,13 @@ def apply_hyprland_layer_blur(enable: bool):
                     "layerrule = ignorezero, carbon-.*\n"
                     "layerrule = blur, quickshell\n"
                     "layerrule = ignorezero, quickshell\n"
-                    "layerrule = blur, tide-island\n"
-                    "layerrule = ignorezero, tide-island\n"
                 )
             else:
                 f.write("# blur disabled\n")
     except Exception as e:
         print(f"Error updating layer blur: {e}", file=sys.stderr)
     lua_bool = "true" if enable else "false"
-    lua_cmd = f'hl.layer_rule({{ name = "blur-tide-island", match = {{ namespace = "tide-island" }}, blur = {lua_bool}, ignore_alpha = 0.05 }}); hl.layer_rule({{ name = "blur-quickshell", match = {{ namespace = "quickshell" }}, blur = {lua_bool}, ignore_alpha = 0.05 }})'
+    lua_cmd = f'hl.layer_rule({{ name = "blur-quickshell", match = {{ namespace = "quickshell" }}, blur = {lua_bool}, ignore_alpha = 0.05 }})'
     subprocess.run(["hyprctl", "eval", lua_cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def is_layer_blur_enabled():
@@ -2139,16 +2137,12 @@ class ConfigEditorWindow(Adw.ApplicationWindow):
             margin_px = int(v)
             self.tide_config["islandTopMargin"] = margin_px
             self.bar_pos["islandTopMargin"] = margin_px
-            if margin_px > 0 and self.tide_config.get("notchMode", False):
-                self.tide_config["notchMode"] = False
-                if sw_isl_notchmode_ref[0] is not None and sw_isl_notchmode_ref[0].get_active():
-                    sw_isl_notchmode_ref[0].set_active(False)
             write_json(TIDE_USERCONFIG_PATH, self.tide_config)
             hypr_tide = os.path.expanduser("~/.config/hypr/tide-island-userconfig.json")
             if hypr_tide != TIDE_USERCONFIG_PATH:
                 write_json(hypr_tide, self.tide_config)
             self.mark_dirty()
-        self.add_slider_row(card_minimal, "Top Margin (Floating Distance)", "Distance between screen top bezel and island (auto-undocks notch)", 0, 24, 1, cur_isl_margin, "px", on_isl_margin_changed)
+        self.add_slider_row(card_minimal, "Edge Padding (Margin / Notch Gap)", "Top bezel distance when floating, or padding between notch and app edges when docked", 0, 24, 1, cur_isl_margin, "px", on_isl_margin_changed)
 
         cur_isl_notchmode = bool(self.tide_config.get("notchMode", False))
         def on_isl_notchmode_toggle(act):
@@ -2176,54 +2170,17 @@ class ConfigEditorWindow(Adw.ApplicationWindow):
             self.mark_dirty()
         self.add_slider_row(card_minimal, "Island Surface Opacity", "Surface opacity (adapts to light/dark Material You)", 20, 100, 5, cur_isl_op, "%", on_isl_op_changed)
 
-        cur_isl_blur = bool(self.tide_config.get("shellBlurEnabled", False))
+        cur_isl_blur = bool(self.tide_config.get("islandBlurEnabled", self.tide_config.get("shellBlurEnabled", True)))
         def on_isl_blur_toggle(act):
-            self.tide_config["shellBlurEnabled"] = act
-            self.bar_pos["minimalBlur"] = act
-            self.pending_layer_blur = act
+            self.tide_config["islandBlurEnabled"] = bool(act)
+            self.tide_config["shellBlurEnabled"] = bool(act)
+            self.bar_pos["minimalBlur"] = bool(act)
             write_json(TIDE_USERCONFIG_PATH, self.tide_config)
             hypr_tide = os.path.expanduser("~/.config/hypr/tide-island-userconfig.json")
             if hypr_tide != TIDE_USERCONFIG_PATH:
                 write_json(hypr_tide, self.tide_config)
-            lua_bool = "true" if act else "false"
-            bls = int(self.tide_config.get("shellBlurSize", 5))
-            blp = int(self.tide_config.get("shellBlurPasses", 2))
-            lua_cmd = f'hl.config({{ decoration = {{ blur = {{ enabled = {lua_bool}, size = {bls}, passes = {blp} }} }} }}); hl.layer_rule({{ name = "blur-tide-island", match = {{ namespace = "tide-island" }}, blur = {lua_bool}, ignore_alpha = 0.05 }}); hl.layer_rule({{ name = "blur-quickshell", match = {{ namespace = "quickshell" }}, blur = {lua_bool}, ignore_alpha = 0.05 }})'
-            subprocess.run(["hyprctl", "eval", lua_cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self.mark_dirty()
-        self.add_switch_row(card_minimal, "Frosted Glass Blur", "Enable backdrop blur behind the minimal island", cur_isl_blur, on_isl_blur_toggle)
-
-        cur_isl_bls = int(self.tide_config.get("shellBlurSize", 5))
-        def on_isl_bls_changed(v):
-            self.tide_config["shellBlurSize"] = int(v)
-            self.looknfeel_cfg["blur_size"] = int(v)
-            write_json(TIDE_USERCONFIG_PATH, self.tide_config)
-            hypr_tide = os.path.expanduser("~/.config/hypr/tide-island-userconfig.json")
-            if hypr_tide != TIDE_USERCONFIG_PATH:
-                write_json(hypr_tide, self.tide_config)
-            act = bool(self.tide_config.get("shellBlurEnabled", True))
-            lua_bool = "true" if act else "false"
-            blp = int(self.tide_config.get("shellBlurPasses", 2))
-            lua_cmd = f'hl.config({{ decoration = {{ blur = {{ enabled = {lua_bool}, size = {int(v)}, passes = {blp} }} }} }})'
-            subprocess.run(["hyprctl", "eval", lua_cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            self.mark_dirty()
-        self.add_slider_row(card_minimal, "Blur Radius Size", "Backdrop blur radius", 1, 16, 1, cur_isl_bls, "px", on_isl_bls_changed)
-
-        cur_isl_blp = int(self.tide_config.get("shellBlurPasses", 2))
-        def on_isl_blp_changed(v):
-            self.tide_config["shellBlurPasses"] = int(v)
-            self.looknfeel_cfg["blur_passes"] = int(v)
-            write_json(TIDE_USERCONFIG_PATH, self.tide_config)
-            hypr_tide = os.path.expanduser("~/.config/hypr/tide-island-userconfig.json")
-            if hypr_tide != TIDE_USERCONFIG_PATH:
-                write_json(hypr_tide, self.tide_config)
-            act = bool(self.tide_config.get("shellBlurEnabled", True))
-            lua_bool = "true" if act else "false"
-            bls = int(self.tide_config.get("shellBlurSize", 5))
-            lua_cmd = f'hl.config({{ decoration = {{ blur = {{ enabled = {lua_bool}, size = {bls}, passes = {int(v)} }} }} }})'
-            subprocess.run(["hyprctl", "eval", lua_cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            self.mark_dirty()
-        self.add_slider_row(card_minimal, "Blur Passes", "Sampling passes (1 = ultra-fast / low lag)", 1, 4, 1, cur_isl_blp, "passes", on_isl_blp_changed)
+        self.add_switch_row(card_minimal, "Tide Glass Blur", "Use rounded BackgroundEffect region blur behind the minimal island", cur_isl_blur, on_isl_blur_toggle)
 
         self.add_combo_row(card_minimal, "Battery Layout", "Control Center fluid battery layout orientation", bat_layouts, bat_idx, on_bat_layout_selected)
 

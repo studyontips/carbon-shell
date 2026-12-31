@@ -1805,7 +1805,7 @@ Scope {
         property string dynamicIslandMiddleAction: ""
         property string dynamicIslandRestingState: "normal"
         property bool weatherEnabled: true
-        property string weatherLocation: ""
+        property string weatherLocation: "Rohtak, Haryana"
         property string weatherUnits: "metric"
         property int weatherRefreshInterval: 1800000
         property var lockScreen: ({})

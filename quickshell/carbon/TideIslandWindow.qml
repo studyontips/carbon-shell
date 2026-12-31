@@ -150,7 +150,9 @@ PanelWindow {
                     root.customIslandTopMargin = Number(data.islandTopMargin);
                 if (data.islandBackgroundOpacity !== undefined)
                     root.customIslandOpacity = Number(data.islandBackgroundOpacity) / (Number(data.islandBackgroundOpacity) > 1 ? 100.0 : 1.0);
-                if (data.shellBlurEnabled !== undefined)
+                if (data.islandBlurEnabled !== undefined)
+                    root.shellBlurEnabled = !!data.islandBlurEnabled;
+                else if (data.shellBlurEnabled !== undefined)
                     root.shellBlurEnabled = !!data.shellBlurEnabled;
                 if (data.shellBlurSize !== undefined)
                     root.shellBlurSize = Number(data.shellBlurSize);
@@ -499,7 +501,7 @@ PanelWindow {
         const action = Number(userConfig.hoverExpandAction);
         return isNaN(action) ? 0 : Math.max(0, Math.min(2, Math.round(action)));
     }
-    readonly property real baseExclusiveZone: userConfig.islandExclusiveZone > 0 ? userConfig.islandExclusiveZone : (root.autoHideEnabled ? 0 : (root.isNotchMode ? root.effectiveIslandHeight : (root.effectiveIslandHeight + root.effectiveIslandTopMargin)))
+    readonly property real baseExclusiveZone: userConfig.islandExclusiveZone > 0 ? userConfig.islandExclusiveZone : (root.autoHideEnabled ? 0 : (root.effectiveIslandHeight + root.effectiveIslandTopMargin))
     readonly property bool hoverExpandEnabled: configuredHoverExpandAction > 0
     readonly property bool topGestureInputActive: !root.overviewVisible && islandContainer.canShowSideSwipe
     readonly property bool autoHideRuntimeEnabled: !shellRootController
