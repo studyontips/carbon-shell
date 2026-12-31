@@ -34,7 +34,7 @@ Item {
     property var screenObject: null
 
     readonly property real wallpaperScale: 0.18
-    readonly property real cacheScaleMultiplier: 1.75
+    readonly property real cacheScaleMultiplier: 1.0
     readonly property bool ready: cacheLoader.item
         ? (cacheLoader.item.cacheAvailable || !cacheLoader.item.busy)
         : false
@@ -211,12 +211,14 @@ Item {
         onCachePathChanged: {
             cacheAvailable = hasCacheOnDisk();
             sourceRevision += 1;
-            scheduleRefresh();
+            if (!cacheAvailable)
+                scheduleRefresh();
         }
 
         Component.onCompleted: {
             cacheAvailable = hasCacheOnDisk();
-            scheduleRefresh();
+            if (!cacheAvailable)
+                scheduleRefresh();
         }
         Component.onDestruction: {
             refreshDebounceTimer.stop();

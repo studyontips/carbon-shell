@@ -64,8 +64,10 @@ hl.layer_rule({ name = "blur-logout-dialog",      match = { namespace = "logout_
 -- ------------------------------------------------------------------------------
 -- Window Rules
 -- ------------------------------------------------------------------------------
--- Firefox: completely solid and no blur for maximum performance
+-- Browsers, video players, and IDEs: solid & no_blur so workspace switching stays smooth on iGPU
 hl.window_rule({ name = "firefox-solid", match = { class = "^([Ff]irefox|firefox-developer-edition)$" }, opacity = "1.0 override 1.0 override 1.0 override", no_blur = true })
+hl.window_rule({ name = "browsers-solid", match = { class = "^(chromium|Chromium|google-chrome|Google-chrome|brave-browser|Brave-browser|zen|zen-browser|vivaldi-stable|microsoft-edge)$" }, opacity = "1.0 override 1.0 override 1.0 override", no_blur = true })
+hl.window_rule({ name = "ide-solid", match = { class = "^([Cc]ode|code-url-handler|[Aa]ntigravity)$" }, opacity = "1.0 override 1.0 override 1.0 override", no_blur = true })
 hl.window_rule({ name = "media-solid", match = { class = "^(mpv|vlc|gamescope|steam_app_.*)$" }, opacity = "1.0 override 1.0 override", no_blur = true })
 
 -- Opacity

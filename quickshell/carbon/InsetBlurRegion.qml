@@ -63,9 +63,9 @@ Region {
 
     function updateGeometry() {
         if (!active || !surface) {
-            width = 0;
-            height = 0;
-            roundedRadius = 0;
+            if (width !== 0) width = 0;
+            if (height !== 0) height = 0;
+            if (roundedRadius !== 0) roundedRadius = 0;
             return;
         }
 
@@ -78,12 +78,16 @@ Region {
         const top = Math.ceil(start.y + inset);
         const right = Math.floor(end.x - inset);
         const bottom = Math.floor(end.y - inset);
-        x = left;
-        y = top;
-        width = Math.max(0, right - left);
-        height = Math.max(0, bottom - top);
-        roundedRadius = Math.max(0, Math.min(Math.floor(width / 2), Math.floor(height / 2),
+        const nextW = Math.max(0, right - left);
+        const nextH = Math.max(0, bottom - top);
+        const nextR = Math.max(0, Math.min(Math.floor(nextW / 2), Math.floor(nextH / 2),
             Math.ceil((surfaceRadius - 1) * scale)));
+
+        if (x !== left) x = left;
+        if (y !== top) y = top;
+        if (width !== nextW) width = nextW;
+        if (height !== nextH) height = nextH;
+        if (roundedRadius !== nextR) roundedRadius = nextR;
     }
 
     onActiveChanged: Qt.callLater(updateGeometry)
@@ -92,7 +96,7 @@ Region {
     onTransformDependenciesChanged: Qt.callLater(updateGeometry)
 
     readonly property Connections geometryChanges: Connections {
-        target: root.surface
+        target: root.active ? root.surface : null
         function onXChanged() { Qt.callLater(root.updateGeometry); }
         function onYChanged() { Qt.callLater(root.updateGeometry); }
         function onWidthChanged() { Qt.callLater(root.updateGeometry); }
@@ -103,7 +107,7 @@ Region {
     // Sample after all animation bindings, including ancestor transforms, have
     // settled for this frame. No timer or extra rendering pass is needed.
     readonly property Connections frameChanges: Connections {
-        target: root.surface ? root.surface.Window.window : null
+        target: (root.active && root.surface) ? root.surface.Window.window : null
         function onAfterAnimating() { root.updateGeometry(); }
     }
 }

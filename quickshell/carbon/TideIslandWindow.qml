@@ -31,7 +31,7 @@ PanelWindow {
     readonly property bool overviewVisible: overviewPhase === "preparing" || overviewPhase === "opening" || overviewPhase === "open"
     readonly property bool overviewMounted: overviewPhase !== "closed" || overviewPreloading
     readonly property bool overviewLoaderActive: !compositorIsNiri
-        && (overviewMounted || overviewUnloadGraceTimer.running)
+        && (root.visible || overviewMounted || overviewUnloadGraceTimer.running)
     readonly property bool overviewDataReady: overviewLoader.item
         ? !!overviewLoader.item.overviewDataReady
         : false
@@ -2394,7 +2394,7 @@ PanelWindow {
             property var notchRoot: mainCapsule
             property bool dragActive: false
             property bool isUploading: false
-            property int morphDuration: 400
+            property int morphDuration: root.overviewVisible ? 200 : 400
             readonly property bool notificationHistorySurface: islandContainer.islandState === "notification_center"
             readonly property bool glassSurfaceActive: !root.isNotchMode && !root.overviewContentVisible && (root.shellBlurEnabled || (userConfig && userConfig.islandBlurEnabled))
             property real outlineWidth: (root.overviewContentVisible || notificationHistorySurface || mainCapsule.dragActive || mainCapsule.isUploading || islandContainer.timerCompletionAnimating || mainCapsule.glassSurfaceActive) ? 1 : ((!root.isNotchMode && !CarbonCore.theme.isDark) ? 1 : 0)

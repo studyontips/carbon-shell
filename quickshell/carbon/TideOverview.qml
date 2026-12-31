@@ -84,7 +84,7 @@ Item {
         property bool orderBottomUp: false
         property bool centerIcons: true
 
-        readonly property real wallpaperCacheScaleMultiplier: 1.75
+        readonly property real wallpaperCacheScaleMultiplier: 1.0
         readonly property int cachedWallpaperWidth: Math.max(1, Math.round(workspaceImplicitWidth * wallpaperCacheScaleMultiplier))
         readonly property int cachedWallpaperHeight: Math.max(1, Math.round(workspaceImplicitHeight * wallpaperCacheScaleMultiplier))
 
@@ -132,6 +132,7 @@ Item {
         property string pressedAddress: ""
         property int pendingWorkspaceFocusId: -1
         property var windowToplevels: []
+        property var workspaceWindowsMap: ({})
         property var windowMoveHints: ({})
         property string _toplevelSig: ""
         readonly property var toplevelValues: ToplevelManager.toplevels && ToplevelManager.toplevels.values ? ToplevelManager.toplevels.values : []
@@ -293,12 +294,17 @@ Item {
             const ra = tlv && tlv.HyprlandToplevel ? String(tlv.HyprlandToplevel.address||"") : ""
             return ra.startsWith("0x") ? ra.toLowerCase() : ("0x"+ra).toLowerCase()
         }
+        function windowsForWorkspace(wsId) {
+            return workspaceWindowsMap[wsId] || [];
+        }
+
         function clearToplevels() {
             refreshTimer.stop()
             draggingFromWorkspace = -1; draggingTargetWorkspace = -1; draggingAddress = ""
             settlingAddress = ""; hoveredAddress = ""; pressedAddress = ""
             windowMoveHints = ({}); _toplevelSig = ""
             if (windowToplevels.length > 0) windowToplevels = []
+            workspaceWindowsMap = ({})
         }
         function scheduleRefresh() {
             if (!showCondition) { clearToplevels(); return }
@@ -309,22 +315,30 @@ Item {
             const start = workspaceGroup*workspacesShown, end = (workspaceGroup+1)*workspacesShown
             const ba = hyprlandData && hyprlandData.windowByAddress ? hyprlandData.windowByAddress : {}
             const next = []; let sig = ""
+            const byWs = {}
             for (let i = 0; i < toplevelValues.length; i++) {
                 const tlv = toplevelValues[i]
                 const addr = normalizeToplevelAddress(tlv)
                 const wd = ba[addr] || null
-                const wsId = wd && wd.workspace ? wd.workspace.id : -1
-                if (wsId > start && wsId <= end) { next.push(tlv); sig += addr+"\x1e" }
+                const mh = windowMoveHint(addr)
+                const wsId = mh && mh.workspace !== undefined ? mh.workspace : (wd && wd.workspace ? wd.workspace.id : -1)
+                if (wsId > start && wsId <= end) {
+                    next.push(tlv)
+                    sig += addr + "@" + wsId + "\x1e"
+                    if (!byWs[wsId]) byWs[wsId] = []
+                    byWs[wsId].push(tlv)
+                }
             }
             if (sig === _toplevelSig) return
             _toplevelSig = sig
+            workspaceWindowsMap = byWs
             windowToplevels = next
         }
 
-        onShowConditionChanged: showCondition ? scheduleRefresh() : clearToplevels()
+        onShowConditionChanged: showCondition ? refreshToplevels() : clearToplevels()
         onWorkspaceGroupChanged: scheduleRefresh()
         onToplevelValuesChanged: scheduleRefresh()
-        Component.onCompleted: scheduleRefresh()
+        Component.onCompleted: showCondition ? refreshToplevels() : clearToplevels()
 
         Timer { id: refreshTimer; interval: 80; repeat: false; onTriggered: root.refreshToplevels() }
         Timer {
@@ -422,7 +436,7 @@ Item {
                                             fillMode: Image.PreserveAspectCrop
                                             sourceSize.width: root.cachedWallpaperWidth
                                             sourceSize.height: root.cachedWallpaperHeight
-                                            asynchronous: false; cache: true; opacity: 0.92
+                                            asynchronous: true; cache: true; opacity: 0.92
                                         }
                                         Rectangle {
                                             anchors.fill: parent
@@ -432,7 +446,7 @@ Item {
                                         Item {
                                             anchors.fill: parent
                                             Repeater {
-                                                model: root.windowToplevels
+                                                model: root.windowsForWorkspace(wsCell.wsValue)
                                                 delegate: WorkspaceOverviewWindow {
                                                     id: clippedTile
                                                     required property var modelData
@@ -849,10 +863,23 @@ Item {
             border.color: root.hovered ? "#77ffffff" : "#33ffffff"
 
             ScreencopyView {
+                id: previewScv
                 anchors.fill: parent
                 captureSource: root.previewActive ? root.toplevel : null
                 constraintSize: Qt.size(Math.max(1, Math.round(root.width)), Math.max(1, Math.round(root.height)))
-                live: root.previewActive
+                live: root.previewActive && (root.hovered || root.draggingActive)
+                Connections {
+                    target: root
+                    function onPreviewActiveChanged() {
+                        if (root.previewActive) Qt.callLater(() => { if (root.previewActive) previewScv.captureFrame(); });
+                    }
+                    function onWidthChanged() {
+                        if (root.previewActive && !previewScv.live) Qt.callLater(() => { if (root.previewActive) previewScv.captureFrame(); });
+                    }
+                    function onHeightChanged() {
+                        if (root.previewActive && !previewScv.live) Qt.callLater(() => { if (root.previewActive) previewScv.captureFrame(); });
+                    }
+                }
             }
 
             Rectangle {
