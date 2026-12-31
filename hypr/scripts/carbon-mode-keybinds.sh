@@ -46,6 +46,9 @@ if [ ! -f "$SOURCE_CONF" ]; then
     fi
 fi
 
+OLD_CONF_HASH=$(sha256sum "$TARGET_CONF" 2>/dev/null | cut -d' ' -f1 || true)
+OLD_LUA_HASH=$(sha256sum "$TARGET_LUA" 2>/dev/null | cut -d' ' -f1 || true)
+
 # 1. Update Hyprland Conf format
 if [ -f "$SOURCE_CONF" ]; then
     cp -f "$SOURCE_CONF" "$TARGET_CONF"
@@ -63,7 +66,7 @@ home = os.environ.get("HOME", os.path.expanduser("~"))
 
 lua_bindings = {
     "minimal": f"""-- Active Mode: Minimal Notch / Tide Island
-hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggleControlCenter"))
+hl.bind("SUPER + C", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggleControlCenter"))
 hl.bind("SUPER + R", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggleApplicationLauncher"))
 hl.bind("SUPER + M", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide togglePlayer"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggleWallpaperPicker"))
@@ -71,6 +74,10 @@ hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-disp
 hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide togglePowerMenu"))
 hl.bind("SUPER + Tab", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call overview toggle"))
 hl.bind("SUPER + B", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggle"))
+hl.bind("SUPER + O", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggleFileShelf"))
+hl.bind("SUPER + I", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggleWeather"))
+hl.bind("SUPER + U", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggleCalendar"))
+hl.bind("SUPER + Y", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide toggleClipboard"))
 hl.bind("SUPER + ALT + Right", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide swipeRight"))
 hl.bind("SUPER + ALT + Left", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide swipeLeft"))
 hl.bind("SUPER + ALT + Down", hl.dsp.exec_cmd("/usr/bin/quickshell ipc --any-display -p {home}/.local/share/quickshell/carbon call tide showClock"))
@@ -101,9 +108,14 @@ with open(lua_file, "w") as f:
     f.write(content)
 ' "$NORM_MODE" "$TARGET_LUA"
 
-# 3. Instant reload of Hyprland keybinds
-if command -v hyprctl >/dev/null 2>&1; then
-    hyprctl reload >/dev/null 2>&1 || true
+NEW_CONF_HASH=$(sha256sum "$TARGET_CONF" 2>/dev/null | cut -d' ' -f1 || true)
+NEW_LUA_HASH=$(sha256sum "$TARGET_LUA" 2>/dev/null | cut -d' ' -f1 || true)
+
+# 3. Reload Hyprland only when mode keybinds actually changed
+if [ "$OLD_CONF_HASH" != "$NEW_CONF_HASH" ] || [ "$OLD_LUA_HASH" != "$NEW_LUA_HASH" ]; then
+    if command -v hyprctl >/dev/null 2>&1; then
+        hyprctl reload config-only >/dev/null 2>&1 || hyprctl reload >/dev/null 2>&1 || true
+    fi
 fi
 
 echo "[carbon-mode-keybinds] Activated keybinds for mode: $NORM_MODE"

@@ -2132,20 +2132,33 @@ class ConfigEditorWindow(Adw.ApplicationWindow):
             self.mark_dirty()
         self.add_slider_row(card_minimal, "Island Resting Width", "Resting width before expanding for media/status", 80, 400, 5, cur_isl_w, "px", on_isl_w_changed)
 
-        cur_isl_margin = int(self.tide_config.get("islandTopMargin", self.bar_pos.get("islandTopMargin", 3)))
-        def on_isl_margin_changed(v):
-            self.tide_config["islandTopMargin"] = int(v)
-            self.bar_pos["islandTopMargin"] = int(v)
-            write_json(TIDE_USERCONFIG_PATH, self.tide_config)
-            self.mark_dirty()
-        self.add_slider_row(card_minimal, "Top Margin (Floating Distance)", "Distance between screen top bezel and island", 0, 24, 1, cur_isl_margin, "px", on_isl_margin_changed)
+        sw_isl_notchmode_ref = [None]
 
-        cur_isl_notchmode = bool(self.tide_config.get("notchMode", True))
-        def on_isl_notchmode_toggle(act):
-            self.tide_config["notchMode"] = act
+        cur_isl_margin = int(self.tide_config.get("islandTopMargin", self.bar_pos.get("islandTopMargin", 4)))
+        def on_isl_margin_changed(v):
+            margin_px = int(v)
+            self.tide_config["islandTopMargin"] = margin_px
+            self.bar_pos["islandTopMargin"] = margin_px
+            if margin_px > 0 and self.tide_config.get("notchMode", False):
+                self.tide_config["notchMode"] = False
+                if sw_isl_notchmode_ref[0] is not None and sw_isl_notchmode_ref[0].get_active():
+                    sw_isl_notchmode_ref[0].set_active(False)
             write_json(TIDE_USERCONFIG_PATH, self.tide_config)
+            hypr_tide = os.path.expanduser("~/.config/hypr/tide-island-userconfig.json")
+            if hypr_tide != TIDE_USERCONFIG_PATH:
+                write_json(hypr_tide, self.tide_config)
             self.mark_dirty()
-        self.add_switch_row(card_minimal, "Dock to Top Bezel (Notch Style)", "Attach to screen top bezel with optional ear curves", cur_isl_notchmode, on_isl_notchmode_toggle)
+        self.add_slider_row(card_minimal, "Top Margin (Floating Distance)", "Distance between screen top bezel and island (auto-undocks notch)", 0, 24, 1, cur_isl_margin, "px", on_isl_margin_changed)
+
+        cur_isl_notchmode = bool(self.tide_config.get("notchMode", False))
+        def on_isl_notchmode_toggle(act):
+            self.tide_config["notchMode"] = bool(act)
+            write_json(TIDE_USERCONFIG_PATH, self.tide_config)
+            hypr_tide = os.path.expanduser("~/.config/hypr/tide-island-userconfig.json")
+            if hypr_tide != TIDE_USERCONFIG_PATH:
+                write_json(hypr_tide, self.tide_config)
+            self.mark_dirty()
+        sw_isl_notchmode_ref[0] = self.add_switch_row(card_minimal, "Dock to Top Bezel (Notch Style)", "Attach to screen top bezel with optional ear curves", cur_isl_notchmode, on_isl_notchmode_toggle)
 
         cur_isl_ear = int(self.tide_config.get("notchEarRadius", self.bar_pos.get("notchEarRadius", 0)))
         def on_isl_ear_changed(v):

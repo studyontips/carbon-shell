@@ -6,14 +6,21 @@ StartLimitBurst=10
 
 [Service]
 Type=simple
+KillMode=process
 EnvironmentFile=-%h/.config/carbon/carbon-shell.env
 Environment=CARBON_CONFIG_DIR=%h/.config/carbon
 Environment=QT_QPA_PLATFORM=wayland
+Environment=QSG_RHI_BACKEND=opengl
 Environment=XDG_CURRENT_DESKTOP=Hyprland
 Environment=PATH=%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin
 Environment=MALLOC_CONF=narenas:2,background_thread:true,dirty_decay_ms:2000,muzzy_decay_ms:2000
-ExecStart=/usr/bin/bash -c 'for i in $(seq 1 50); do if [ -n "$WAYLAND_DISPLAY" ] && [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$WAYLAND_DISPLAY" ]; then break; fi; sleep 0.2; done; if [ -x %h/.local/bin/quickshell ]; then exec %h/.local/bin/quickshell --config %h/.local/share/quickshell/carbon; elif command -v quickshell >/dev/null 2>&1; then exec quickshell --config %h/.local/share/quickshell/carbon; else exec /usr/bin/quickshell --config %h/.local/share/quickshell/carbon; fi'
-Restart=always
+Environment=mesa_glthread=true
+Environment=QS_NO_RELOAD_POPUP=1
+Environment=QS_DROP_EXPENSIVE_FONTS=1
+Environment=QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
+ExecCondition=/usr/bin/bash -c 'test -n "$WAYLAND_DISPLAY" && test "$(/usr/bin/cat %h/.config/hypr/current_shell 2>/dev/null)" = "carbon"'
+ExecStart=/usr/bin/bash -c 'for i in $(seq 1 50); do if [ -n "$WAYLAND_DISPLAY" ] && [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$WAYLAND_DISPLAY" ]; then break; fi; sleep 0.2; done; if [ -f %h/.config/hypr/current_shell ] && [ "$(<%h/.config/hypr/current_shell)" != "carbon" ]; then exit 0; fi; if [ -x %h/.local/bin/quickshell ]; then exec %h/.local/bin/quickshell --config %h/.local/share/quickshell/carbon; elif command -v quickshell >/dev/null 2>&1; then exec quickshell --config %h/.local/share/quickshell/carbon; else exec /usr/bin/quickshell --config %h/.local/share/quickshell/carbon; fi'
+Restart=no
 RestartSec=2
 
 [Install]

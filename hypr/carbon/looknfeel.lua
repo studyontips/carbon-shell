@@ -28,30 +28,30 @@ hl.config({
     decoration = {
         rounding         = 12,
         rounding_power   = 2,
-        active_opacity   = 0.88,
-        inactive_opacity = 0.82,
+        active_opacity   = 0.90,
+        inactive_opacity = 0.85,
         dim_inactive     = false,
         dim_special      = 0.3,
 
         shadow = {
-            enabled      = false,
-            range        = 8,
+            enabled      = true,
+            range        = 20,
             render_power = 2,
-            color        = "rgba(00000088)",
+            color        = "rgba(1a1a1aee)",
         },
 
         blur = {
             enabled           = true,
-            size              = 6,
-            passes            = 3,
+            size              = 4,
+            passes            = 2,
             ignore_opacity    = true,
             new_optimizations = true,
             popups            = true,
-            xray              = false,
+            xray              = true,
             noise             = 0.0,
             brightness        = 1.25,
-            contrast          = 1.05,
-            vibrancy          = 0.30,
+            contrast          = 0.95,
+            vibrancy          = 0.25,
             vibrancy_darkness = 0.0,
         },
     },
@@ -67,5 +67,17 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
+        disable_splash_rendering = true,
     },
 })
+
+-- Persistent animation speeds shared uniformly across all Carbon modes (minimal, notch, vanish)
+hl.animation({ leaf = "workspaces",    enabled = true, speed = 4, bezier = "wind" })
+hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 4, bezier = "wind" })
+hl.animation({ leaf = "workspacesOut", enabled = true, speed = 4, bezier = "wind" })
+hl.animation({ leaf = "windowsIn",     enabled = true, speed = 4, bezier = "slow",   style = "popin" })
+hl.animation({ leaf = "windowsOut",    enabled = true, speed = 5, bezier = "been",   style = "popin 70%" })
+hl.animation({ leaf = "windowsMove",   enabled = true, speed = 4, bezier = "wind",   style = "slide" })
+hl.animation({ leaf = "fade",          enabled = true, speed = 4, bezier = "overshot" })
+hl.animation({ leaf = "border",        enabled = true, speed = 1, bezier = "linear" })
+hl.animation({ leaf = "windows",       enabled = true, speed = 4, bezier = "bounce", style = "popin" })

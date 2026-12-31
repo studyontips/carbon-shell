@@ -8,5 +8,12 @@
   "rightEdge": "top",
   "mainBarEdge": "top",
   "musicBarEdge": "top",
-  "musicBarContent": "both"
+  "musicBarContent": "both",
+  "minimalBlur": true,
+  "barEdge": "top",
+  "islandHeight": 25,
+  "islandWidth": 100,
+  "islandTopMargin": 6,
+  "notchEarRadius": 5,
+  "minimalOpacity": 0.6
 }

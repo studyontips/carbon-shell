@@ -510,7 +510,7 @@ def main():
     caelestia_scheme_path = os.path.expanduser("~/.local/state/caelestia/scheme.json")
     os.makedirs(os.path.dirname(caelestia_scheme_path), exist_ok=True)
     cael_data = {
-        "name": "carbon-dynamic",
+        "name": "dynamic",
         "flavour": mode,
         "mode": mode,
         "variant": "tonalspot",

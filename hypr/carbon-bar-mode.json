@@ -1,7 +1,17 @@
 {
-  "mode": "notch",
-  "islandStyle": "pill",
+  "mode": "minimal_notch",
+  "islandStyle": "minimal_notch",
   "islandPersistent": true,
   "wallpaperAnimation": "cinematic",
-  "wallpaperDuration": 800
+  "wallpaperDuration": 800,
+  "nucleus": {
+    "transition": true,
+    "transitionWord": "Wooshh!!",
+    "showRestingAtom": true,
+    "restingSpin": "always"
+  },
+  "musicVisualizer": "liquidHalo",
+  "mainBarEdge": "top",
+  "showWorkspaceOsd": false,
+  "batteryLayout": "horizontal"
 }

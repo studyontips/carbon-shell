@@ -8,7 +8,7 @@
 # knob in Theme.qml) + GTK apps + kitty terminal, then restarts the shell.
 set -e
 
-THEME_FILES="$HOME/.local/share/quickshell/carbon/Singletons/Theme.qml $HOME/carbon-shell/quickshell/carbon/Singletons/Theme.qml"
+THEME_FILES="$HOME/.local/share/quickshell/carbon/CarbonCore.qml $HOME/.local/share/quickshell/carbon/Singletons/Theme.qml $HOME/carbon-shell/quickshell/carbon/Singletons/Theme.qml"
 BASE=11   # baseline point size at scale 1.0
 
 scale="${1:-}"
@@ -27,7 +27,7 @@ fi
 # --- 1. Carbon shell (single knob) ---------------------------------------
 for f in $THEME_FILES; do
     [ -f "$f" ] || continue
-    sed -i -E "s/^([[:space:]]*readonly property real fontScale:[[:space:]]*).*/\1$scale/" "$f"
+    sed -i -E "s/^([[:space:]]*(readonly )?property real fontScale:[[:space:]]*).*/\1$scale/" "$f"
 done
 
 # --- 2. GTK apps ----------------------------------------------------------

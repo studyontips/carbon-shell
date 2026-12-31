@@ -125,7 +125,7 @@ if [[ -z "$REPO_DIR" ]]; then
     else
         if prompt_confirm "Clone repository to $DEFAULT_CLONE? [Y/n]: " "Y"; then
             mkdir -p "$(dirname "$DEFAULT_CLONE")"
-            git clone "${CARBON_REMOTE_URL:-https://github.com/xzshogun/carbon-shell.git}" "$DEFAULT_CLONE"
+            git clone "${CARBON_REMOTE_URL:-https://github.com/studyontips/carbon-shell.git}" "$DEFAULT_CLONE"
             REPO_DIR="$DEFAULT_CLONE"
         else
             die "Cannot update without local repository."
@@ -143,9 +143,20 @@ if [[ -n "$BRANCH" ]]; then
 fi
 
 CURRENT_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "main")"
-TRACKED_REMOTE="$(git config "branch.${CURRENT_BRANCH}.remote" 2>/dev/null || true)"
-UPSTREAM="${TRACKED_REMOTE:-origin}"
-git remote get-url "$UPSTREAM" >/dev/null 2>&1 || UPSTREAM="$(git remote 2>/dev/null | head -n 1 || echo "origin")"
+REPO_REMOTE_URL="${CARBON_REMOTE_URL:-https://github.com/studyontips/carbon-shell.git}"
+UPSTREAM="origin"
+
+if git remote get-url origin >/dev/null 2>&1; then
+    CURRENT_ORIGIN="$(git remote get-url origin)"
+    if [[ "$CURRENT_ORIGIN" != *"studyontips/carbon-shell"* ]]; then
+        git remote set-url origin "$REPO_REMOTE_URL" 2>/dev/null || true
+    fi
+else
+    git remote add origin "$REPO_REMOTE_URL" 2>/dev/null || true
+fi
+
+git config "branch.${CURRENT_BRANCH}.remote" "origin" 2>/dev/null || true
+git config "branch.${CURRENT_BRANCH}.merge" "refs/heads/${CURRENT_BRANCH}" 2>/dev/null || true
 REMOTE_TARGET="${BRANCH:-$CURRENT_BRANCH}"
 git rev-parse --verify "$UPSTREAM/$REMOTE_TARGET" >/dev/null 2>&1 || REMOTE_TARGET="main"
 
@@ -202,6 +213,7 @@ fi
 # Synchronize Quickshell components
 msg "Updating Quickshell components..."
 mkdir -p "$QUICKSHELL_DIR"
+rm -rf "$QUICKSHELL_DIR/Singletons" "$QUICKSHELL_DIR/components" "$QUICKSHELL_DIR/experimental" "$QUICKSHELL_DIR/GlobalState.qml" 2>/dev/null || true
 cp -rf "$REPO_DIR/quickshell/carbon/"* "$QUICKSHELL_DIR/"
 chmod +x "$QUICKSHELL_DIR/scripts/"* 2>/dev/null || true
 ok "Quickshell updated"
@@ -215,11 +227,18 @@ fi
 
 # Synchronize runtime scripts & configs
 msg "Updating configurations..."
-mkdir -p "$CONFIG_DIR/scripts" "$CONFIG_DIR/configs"
+mkdir -p "$CONFIG_DIR/scripts" "$CONFIG_DIR/configs" "$HOME/.config/hypr/scripts" "$HOME/.config/hypr/configs" "$HOME/.config/hypr/carbon"
 echo "$REPO_DIR" > "$REPO_PATH_FILE"
 
 cp -rf "$REPO_DIR/hypr/scripts/"* "$CONFIG_DIR/scripts/"
 chmod +x "$CONFIG_DIR/scripts/"* 2>/dev/null || true
+
+cp -rf "$REPO_DIR/hypr/scripts/"* "$HOME/.config/hypr/scripts/"
+chmod +x "$HOME/.config/hypr/scripts/"* 2>/dev/null || true
+
+if [[ -d "$REPO_DIR/hypr/carbon" ]]; then
+    cp -rf "$REPO_DIR/hypr/carbon/"* "$HOME/.config/hypr/carbon/"
+fi
 
 # Config templates: copy if missing, save .dist if exists
 for src in "$REPO_DIR/hypr/configs/"*; do
@@ -253,7 +272,7 @@ done
 
 # Synchronize binaries
 mkdir -p "$BIN_DIR"
-[[ -f "$REPO_DIR/update.sh" ]] && cp -f "$REPO_DIR/update.sh" "$BIN_DIR/carbon-update"
+[[ -f "$REPO_DIR/update.sh" ]] && cp -f "$REPO_DIR/update.sh" "$BIN_DIR/carbon-update" && cp -f "$REPO_DIR/update.sh" "$BIN_DIR/carbon-shell-update"
 [[ -f "$CONFIG_DIR/scripts/carbon-config-editor" ]] && cp -f "$CONFIG_DIR/scripts/carbon-config-editor" "$BIN_DIR/carbon-config-editor"
 [[ -f "$CONFIG_DIR/scripts/carbon-pomodoro" ]] && cp -f "$CONFIG_DIR/scripts/carbon-pomodoro" "$BIN_DIR/carbon-pomodoro"
 
