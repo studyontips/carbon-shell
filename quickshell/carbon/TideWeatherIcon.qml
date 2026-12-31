@@ -54,9 +54,7 @@ Item {
         anchors.centerIn: parent
         text: root.resolvedGlyph
         color: root.iconColor
-        font.family: root.iconFontFamily && root.iconFontFamily.length > 0
-            ? root.iconFontFamily
-            : "JetBrainsMono Nerd Font"
+        font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: Math.round(root.iconSize)
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
